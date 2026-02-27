@@ -7,8 +7,10 @@ import HomeView from './HomeView';
 import SkillsView from './skills/SkillsView';
 import SettingsPage from './SettingsPage';
 import TaskCreationLoading from './TaskCreationLoading';
+import { WorkspaceView } from './workspace/WorkspaceView';
 import type { Agent } from '../types';
 import type { Project, Task } from '../types/app';
+import type { Workspace, WorkspaceProject, WorkspaceConnection } from '../types/workspace';
 import type { SettingsPageTab } from '../hooks/useModalState';
 
 interface MainContentAreaProps {
@@ -48,6 +50,24 @@ interface MainContentAreaProps {
   setShowKanban: (show: boolean) => void;
   projectRemoteConnectionId?: string | null;
   projectRemotePath?: string | null;
+  // Workspace
+  showWorkspaceView?: boolean;
+  selectedWorkspace?: Workspace | null;
+  workspaceProjects?: WorkspaceProject[];
+  workspaceConnections?: WorkspaceConnection[];
+  workspaceIsLoading?: boolean;
+  allProjects?: Project[];
+  onUpdateWorkspace?: (id: string, data: { name?: string; description?: string }) => void;
+  onAnalyzeProject?: (workspaceProjectId: string, projectPath: string) => void;
+  onAddProjectToWorkspace?: (project: Project, role?: string) => void;
+  onRemoveProjectFromWorkspace?: (workspaceProjectId: string) => void;
+  onAddConnection?: (conn: {
+    sourceProjectId: string;
+    targetProjectId: string;
+    connectionType: string;
+    label?: string;
+  }) => void;
+  onRemoveConnection?: (id: string) => void;
 }
 
 const MainContentArea: React.FC<MainContentAreaProps> = ({
@@ -79,6 +99,18 @@ const MainContentArea: React.FC<MainContentAreaProps> = ({
   setShowKanban,
   projectRemoteConnectionId,
   projectRemotePath,
+  showWorkspaceView,
+  selectedWorkspace,
+  workspaceProjects,
+  workspaceConnections,
+  workspaceIsLoading,
+  allProjects,
+  onUpdateWorkspace,
+  onAnalyzeProject,
+  onAddProjectToWorkspace,
+  onRemoveProjectFromWorkspace,
+  onAddConnection,
+  onRemoveConnection,
 }) => {
   if (showSettingsPage) {
     return (
@@ -108,6 +140,24 @@ const MainContentArea: React.FC<MainContentAreaProps> = ({
 
   if (showSkillsView) {
     return <SkillsView />;
+  }
+
+  if (showWorkspaceView && selectedWorkspace) {
+    return (
+      <WorkspaceView
+        workspace={selectedWorkspace}
+        workspaceProjects={workspaceProjects ?? []}
+        connections={workspaceConnections ?? []}
+        allProjects={allProjects ?? []}
+        isLoading={workspaceIsLoading ?? false}
+        onUpdateWorkspace={onUpdateWorkspace ?? (() => {})}
+        onAnalyzeProject={onAnalyzeProject ?? (() => {})}
+        onAddProject={onAddProjectToWorkspace ?? (() => {})}
+        onRemoveProject={onRemoveProjectFromWorkspace ?? (() => {})}
+        onAddConnection={onAddConnection ?? (() => {})}
+        onRemoveConnection={onRemoveConnection ?? (() => {})}
+      />
+    );
   }
 
   if (showHomeView) {

@@ -13,6 +13,7 @@ import { NewProjectModal } from './components/NewProjectModal';
 import RightSidebar from './components/RightSidebar';
 import CodeEditor from './components/FileExplorer/CodeEditor';
 import TaskModal from './components/TaskModal';
+import { CreateWorkspaceModal } from './components/workspace/CreateWorkspaceModal';
 import { UpdateModal } from './components/UpdateModal';
 import { ThemeProvider } from './components/ThemeProvider';
 import Titlebar from './components/titlebar/Titlebar';
@@ -40,6 +41,7 @@ import { useAppInitialization } from './hooks/useAppInitialization';
 import { useGithubIntegration } from './hooks/useGithubIntegration';
 import { useProjectManagement } from './hooks/useProjectManagement';
 import { useTaskManagement } from './hooks/useTaskManagement';
+import { useWorkspaceManagement } from './hooks/useWorkspaceManagement';
 import { createTask } from './lib/taskCreationService';
 import { getProjectRepoKey } from './lib/projectUtils';
 import { handleMenuUndo, handleMenuRedo } from './lib/menuUndoRedo';
@@ -232,6 +234,49 @@ const AppContent: React.FC = () => {
     toast,
     activateProjectView: projectMgmt.activateProjectView,
   });
+
+  // --- Workspace management ---
+  const workspaceMgmt = useWorkspaceManagement({ toast });
+  const [showCreateWorkspaceModal, setShowCreateWorkspaceModal] = useState(false);
+  const [showWorkspaceView, setShowWorkspaceView] = useState(false);
+
+  // Load workspaces on init
+  useEffect(() => {
+    workspaceMgmt.loadWorkspaces();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Clear workspace view when navigating to other views
+  useEffect(() => {
+    if (projectMgmt.showHomeView || projectMgmt.showSkillsView || taskMgmt.activeTask) {
+      setShowWorkspaceView(false);
+    }
+  }, [projectMgmt.showHomeView, projectMgmt.showSkillsView, taskMgmt.activeTask]);
+
+  const handleSelectWorkspace = useCallback(
+    (workspace: any) => {
+      setShowWorkspaceView(true);
+      projectMgmt.setShowHomeView(false);
+      projectMgmt.setShowSkillsView(false);
+      taskMgmt.setActiveTask(null);
+      workspaceMgmt.selectWorkspace(workspace);
+    },
+    [projectMgmt, taskMgmt, workspaceMgmt]
+  );
+
+  const handleCreateWorkspaceClick = useCallback(() => {
+    setShowCreateWorkspaceModal(true);
+  }, []);
+
+  const handleCreateWorkspace = useCallback(
+    async (name: string, description?: string) => {
+      const ws = await workspaceMgmt.createWorkspace(name, description);
+      if (ws) {
+        handleSelectWorkspace(ws);
+      }
+    },
+    [workspaceMgmt, handleSelectWorkspace]
+  );
 
   // --- Panel layout ---
   const {
@@ -629,6 +674,11 @@ const AppContent: React.FC = () => {
                       onGoToSkills={projectMgmt.handleGoToSkills}
                       isSkillsView={projectMgmt.showSkillsView}
                       onCloseSettingsPage={handleCloseSettingsPage}
+                      workspaces={workspaceMgmt.workspaces}
+                      selectedWorkspace={workspaceMgmt.selectedWorkspace}
+                      isWorkspaceView={showWorkspaceView}
+                      onSelectWorkspace={handleSelectWorkspace}
+                      onCreateWorkspace={handleCreateWorkspaceClick}
                     />
                   </ResizablePanel>
                   <ResizableHandle
@@ -672,6 +722,18 @@ const AppContent: React.FC = () => {
                         setShowKanban={(show: boolean) => setShowKanban(show)}
                         projectRemoteConnectionId={derivedRemoteConnectionId}
                         projectRemotePath={derivedRemotePath}
+                        showWorkspaceView={showWorkspaceView}
+                        selectedWorkspace={workspaceMgmt.selectedWorkspace}
+                        workspaceProjects={workspaceMgmt.workspaceProjects}
+                        workspaceConnections={workspaceMgmt.connections}
+                        workspaceIsLoading={workspaceMgmt.isLoading}
+                        allProjects={projectMgmt.projects}
+                        onUpdateWorkspace={workspaceMgmt.updateWorkspace}
+                        onAnalyzeProject={workspaceMgmt.analyzeProject}
+                        onAddProjectToWorkspace={workspaceMgmt.addProject}
+                        onRemoveProjectFromWorkspace={workspaceMgmt.removeProject}
+                        onAddConnection={workspaceMgmt.addConnection}
+                        onRemoveConnection={workspaceMgmt.removeConnection}
                       />
                     </div>
                   </ResizablePanel>
@@ -754,6 +816,11 @@ const AppContent: React.FC = () => {
                 isOpen={showRemoteProjectModal}
                 onClose={() => setShowRemoteProjectModal(false)}
                 onSuccess={handleRemoteProjectSuccess}
+              />
+              <CreateWorkspaceModal
+                open={showCreateWorkspaceModal}
+                onOpenChange={setShowCreateWorkspaceModal}
+                onCreateWorkspace={handleCreateWorkspace}
               />
               {showWelcomeScreen && <WelcomeScreen onGetStarted={handleWelcomeGetStarted} />}
               <GithubDeviceFlowModal

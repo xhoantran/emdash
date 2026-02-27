@@ -691,6 +691,49 @@ contextBridge.exposeInMainWorld('electronAPI', {
   skillsGetDetectedAgents: () => ipcRenderer.invoke('skills:getDetectedAgents'),
   skillsCreate: (args: { name: string; description: string }) =>
     ipcRenderer.invoke('skills:create', args),
+
+  // Workspace management
+  workspaceCreate: (args: { name: string; description?: string }) =>
+    ipcRenderer.invoke('workspace:create', args),
+  workspaceGet: (args: { id: string }) => ipcRenderer.invoke('workspace:get', args),
+  workspaceGetAll: () => ipcRenderer.invoke('workspace:get-all'),
+  workspaceUpdate: (args: { id: string; name?: string; description?: string; metadata?: string }) =>
+    ipcRenderer.invoke('workspace:update', args),
+  workspaceDelete: (args: { id: string }) => ipcRenderer.invoke('workspace:delete', args),
+  workspaceAddProject: (args: { workspaceId: string; projectId: string; role?: string }) =>
+    ipcRenderer.invoke('workspace:add-project', args),
+  workspaceRemoveProject: (args: { workspaceProjectId: string }) =>
+    ipcRenderer.invoke('workspace:remove-project', args),
+  workspaceGetProjects: (args: { workspaceId: string }) =>
+    ipcRenderer.invoke('workspace:get-projects', args),
+  workspaceUpdateProjectRole: (args: { workspaceProjectId: string; role: string }) =>
+    ipcRenderer.invoke('workspace:update-project-role', args),
+  workspaceGetForProject: (args: { projectId: string }) =>
+    ipcRenderer.invoke('workspace:get-for-project', args),
+  workspaceAnalyzeProject: (args: { workspaceProjectId: string; projectPath: string }) =>
+    ipcRenderer.invoke('workspace:analyze-project', args),
+  workspaceGetAnalysis: (args: { workspaceProjectId: string }) =>
+    ipcRenderer.invoke('workspace:get-analysis', args),
+  workspaceGetAnalysisForCommit: (args: { workspaceProjectId: string; commitSha: string }) =>
+    ipcRenderer.invoke('workspace:get-analysis-for-commit', args),
+  workspaceAddConnection: (args: {
+    workspaceId: string;
+    sourceProjectId: string;
+    targetProjectId: string;
+    connectionType: string;
+    label?: string;
+    metadata?: string;
+  }) => ipcRenderer.invoke('workspace:add-connection', args),
+  workspaceRemoveConnection: (args: { id: string }) =>
+    ipcRenderer.invoke('workspace:remove-connection', args),
+  workspaceGetConnections: (args: { workspaceId: string }) =>
+    ipcRenderer.invoke('workspace:get-connections', args),
+  workspaceUpdateConnection: (args: {
+    id: string;
+    connectionType?: string;
+    label?: string;
+    metadata?: string;
+  }) => ipcRenderer.invoke('workspace:update-connection', args),
 });
 
 // Type definitions for the exposed API

@@ -26,6 +26,7 @@ import {
   Github,
   Server,
   Puzzle,
+  Network,
 } from 'lucide-react';
 import SidebarEmptyState from './SidebarEmptyState';
 import { TaskItem } from './TaskItem';
@@ -33,6 +34,7 @@ import { RemoteProjectIndicator } from './ssh/RemoteProjectIndicator';
 import { useRemoteProject } from '../hooks/useRemoteProject';
 import type { Project } from '../types/app';
 import type { Task } from '../types/chat';
+import type { Workspace } from '../types/workspace';
 import type { ConnectionState } from './ssh';
 
 interface LeftSidebarProps {
@@ -66,6 +68,12 @@ interface LeftSidebarProps {
   onGoToSkills?: () => void;
   isSkillsView?: boolean;
   onCloseSettingsPage?: () => void;
+  // Workspace
+  workspaces?: Workspace[];
+  selectedWorkspace?: Workspace | null;
+  isWorkspaceView?: boolean;
+  onSelectWorkspace?: (workspace: Workspace) => void;
+  onCreateWorkspace?: () => void;
 }
 
 interface MenuItemButtonProps {
@@ -161,6 +169,11 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
   onGoToSkills,
   isSkillsView,
   onCloseSettingsPage,
+  workspaces,
+  selectedWorkspace,
+  isWorkspaceView,
+  onSelectWorkspace,
+  onCreateWorkspace,
 }) => {
   const { open, isMobile, setOpen } = useSidebar();
 
@@ -235,6 +248,55 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
           </SidebarMenu>
         </SidebarHeader>
         <SidebarContent className="flex flex-col">
+          {/* Workspaces section */}
+          {workspaces && workspaces.length > 0 && (
+            <SidebarGroup>
+              <SidebarGroupLabel className="flex items-center justify-between pr-0">
+                <span className="cursor-default select-none text-sm font-medium normal-case tracking-normal text-foreground/30">
+                  Workspaces
+                </span>
+                {onCreateWorkspace && (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="text-foreground/30"
+                    aria-label="New workspace"
+                    onClick={onCreateWorkspace}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </Button>
+                )}
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {workspaces.map((ws) => (
+                    <SidebarMenuItem key={ws.id}>
+                      <SidebarMenuButton
+                        asChild
+                        className={`min-w-0 ${
+                          isWorkspaceView && selectedWorkspace?.id === ws.id
+                            ? 'bg-black/[0.06] dark:bg-white/[0.08]'
+                            : ''
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          className="flex w-full items-center gap-2 rounded-md px-1 py-1.5 text-sm font-medium text-foreground/60 hover:bg-accent"
+                          onClick={() => {
+                            handleNavigationWithCloseSettings(() => onSelectWorkspace?.(ws));
+                          }}
+                        >
+                          <Network className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{ws.name}</span>
+                        </button>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          )}
+
           <SidebarGroup>
             <SidebarGroupLabel className="flex items-center justify-between pr-0">
               <span className="cursor-default select-none text-sm font-medium normal-case tracking-normal text-foreground/30">
@@ -278,6 +340,14 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
                           label="Add Remote Project"
                           ariaLabel="Add Remote Project"
                           onClick={() => onAddRemoteProject?.()}
+                        />
+                      )}
+                      {onCreateWorkspace && (
+                        <MenuItemButton
+                          icon={Network}
+                          label="New Workspace"
+                          ariaLabel="Create Workspace"
+                          onClick={() => onCreateWorkspace?.()}
                         />
                       )}
                     </div>

@@ -1300,6 +1300,72 @@ declare global {
         data?: import('@shared/skills/types').CatalogSkill;
         error?: string;
       }>;
+
+      // Workspace management
+      workspaceCreate: (args: {
+        name: string;
+        description?: string;
+      }) => Promise<{ success: boolean; data?: any; error?: string }>;
+      workspaceGet: (args: {
+        id: string;
+      }) => Promise<{ success: boolean; data?: any; error?: string }>;
+      workspaceGetAll: () => Promise<{ success: boolean; data?: any[]; error?: string }>;
+      workspaceUpdate: (args: {
+        id: string;
+        name?: string;
+        description?: string;
+        metadata?: string;
+      }) => Promise<{ success: boolean; error?: string }>;
+      workspaceDelete: (args: { id: string }) => Promise<{ success: boolean; error?: string }>;
+      workspaceAddProject: (args: {
+        workspaceId: string;
+        projectId: string;
+        role?: string;
+      }) => Promise<{ success: boolean; data?: any; error?: string }>;
+      workspaceRemoveProject: (args: {
+        workspaceProjectId: string;
+      }) => Promise<{ success: boolean; error?: string }>;
+      workspaceGetProjects: (args: {
+        workspaceId: string;
+      }) => Promise<{ success: boolean; data?: any[]; error?: string }>;
+      workspaceUpdateProjectRole: (args: {
+        workspaceProjectId: string;
+        role: string;
+      }) => Promise<{ success: boolean; error?: string }>;
+      workspaceGetForProject: (args: {
+        projectId: string;
+      }) => Promise<{ success: boolean; data?: any[]; error?: string }>;
+      workspaceAnalyzeProject: (args: {
+        workspaceProjectId: string;
+        projectPath: string;
+      }) => Promise<{ success: boolean; data?: any; error?: string }>;
+      workspaceGetAnalysis: (args: {
+        workspaceProjectId: string;
+      }) => Promise<{ success: boolean; data?: any; error?: string }>;
+      workspaceGetAnalysisForCommit: (args: {
+        workspaceProjectId: string;
+        commitSha: string;
+      }) => Promise<{ success: boolean; data?: any; error?: string }>;
+      workspaceAddConnection: (args: {
+        workspaceId: string;
+        sourceProjectId: string;
+        targetProjectId: string;
+        connectionType: string;
+        label?: string;
+        metadata?: string;
+      }) => Promise<{ success: boolean; data?: any; error?: string }>;
+      workspaceRemoveConnection: (args: {
+        id: string;
+      }) => Promise<{ success: boolean; error?: string }>;
+      workspaceGetConnections: (args: {
+        workspaceId: string;
+      }) => Promise<{ success: boolean; data?: any[]; error?: string }>;
+      workspaceUpdateConnection: (args: {
+        id: string;
+        connectionType?: string;
+        label?: string;
+        metadata?: string;
+      }) => Promise<{ success: boolean; error?: string }>;
     };
   }
 }
@@ -1880,6 +1946,104 @@ export interface ElectronAPI {
     data?: import('@shared/skills/types').CatalogSkill;
     error?: string;
   }>;
+
+  // Workspace management
+  workspaceCreate: (args: { name: string; description?: string }) => Promise<{
+    success: boolean;
+    data?: import('../../main/db/schema').WorkspaceRow;
+    error?: string;
+  }>;
+  workspaceGet: (args: { id: string }) => Promise<{
+    success: boolean;
+    data?: import('../../main/db/schema').WorkspaceRow | null;
+    error?: string;
+  }>;
+  workspaceGetAll: () => Promise<{
+    success: boolean;
+    data?: import('../../main/db/schema').WorkspaceRow[];
+    error?: string;
+  }>;
+  workspaceUpdate: (args: {
+    id: string;
+    name?: string;
+    description?: string;
+    metadata?: string;
+  }) => Promise<{ success: boolean; error?: string }>;
+  workspaceDelete: (args: { id: string }) => Promise<{ success: boolean; error?: string }>;
+  workspaceAddProject: (args: {
+    workspaceId: string;
+    projectId: string;
+    role?: string;
+  }) => Promise<{
+    success: boolean;
+    data?: import('../../main/db/schema').WorkspaceProjectRow;
+    error?: string;
+  }>;
+  workspaceRemoveProject: (args: { workspaceProjectId: string }) => Promise<{
+    success: boolean;
+    error?: string;
+  }>;
+  workspaceGetProjects: (args: { workspaceId: string }) => Promise<{
+    success: boolean;
+    data?: (import('../../main/db/schema').WorkspaceProjectRow & {
+      project: import('../../main/db/schema').ProjectRow;
+    })[];
+    error?: string;
+  }>;
+  workspaceUpdateProjectRole: (args: {
+    workspaceProjectId: string;
+    role: string;
+  }) => Promise<{ success: boolean; error?: string }>;
+  workspaceGetForProject: (args: { projectId: string }) => Promise<{
+    success: boolean;
+    data?: import('../../main/db/schema').WorkspaceRow[];
+    error?: string;
+  }>;
+  workspaceAnalyzeProject: (args: { workspaceProjectId: string; projectPath: string }) => Promise<{
+    success: boolean;
+    data?: import('@shared/workspace').ProjectAnalysisResult;
+    error?: string;
+  }>;
+  workspaceGetAnalysis: (args: { workspaceProjectId: string }) => Promise<{
+    success: boolean;
+    data?: import('../../main/db/schema').ProjectAnalysisRow | null;
+    error?: string;
+  }>;
+  workspaceGetAnalysisForCommit: (args: {
+    workspaceProjectId: string;
+    commitSha: string;
+  }) => Promise<{
+    success: boolean;
+    data?: import('../../main/db/schema').ProjectAnalysisRow | null;
+    error?: string;
+  }>;
+  workspaceAddConnection: (args: {
+    workspaceId: string;
+    sourceProjectId: string;
+    targetProjectId: string;
+    connectionType: import('@shared/workspace').ConnectionType;
+    label?: string;
+    metadata?: string;
+  }) => Promise<{
+    success: boolean;
+    data?: import('../../main/db/schema').WorkspaceConnectionRow;
+    error?: string;
+  }>;
+  workspaceRemoveConnection: (args: { id: string }) => Promise<{
+    success: boolean;
+    error?: string;
+  }>;
+  workspaceGetConnections: (args: { workspaceId: string }) => Promise<{
+    success: boolean;
+    data?: import('../../main/db/schema').WorkspaceConnectionRow[];
+    error?: string;
+  }>;
+  workspaceUpdateConnection: (args: {
+    id: string;
+    connectionType?: string;
+    label?: string;
+    metadata?: string;
+  }) => Promise<{ success: boolean; error?: string }>;
 }
 import type { TerminalSnapshotPayload } from '#types/terminalSnapshot';
 import type { OpenInAppId } from '#shared/openInApps';

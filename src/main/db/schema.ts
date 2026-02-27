@@ -128,6 +128,110 @@ export const messages = sqliteTable(
   })
 );
 
+// ── Workspace tables ──────────────────────────────────────────────────
+
+export const workspaces = sqliteTable(
+  'workspaces',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    description: text('description'),
+    metadata: text('metadata'), // JSON: user-refined context, settings
+    createdAt: text('created_at')
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    updatedAt: text('updated_at')
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => ({
+    nameIdx: index('idx_workspaces_name').on(table.name),
+  })
+);
+
+export const workspaceProjects = sqliteTable(
+  'workspace_projects',
+  {
+    id: text('id').primaryKey(),
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    role: text('role'), // user-assigned label: 'api-gateway', 'auth-service', etc.
+    displayOrder: integer('display_order').notNull().default(0),
+    metadata: text('metadata'), // JSON: per-project workspace config
+    createdAt: text('created_at')
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => ({
+    workspaceIdIdx: index('idx_workspace_projects_workspace_id').on(table.workspaceId),
+    projectIdIdx: index('idx_workspace_projects_project_id').on(table.projectId),
+    uniqueAssignment: uniqueIndex('idx_workspace_projects_unique').on(
+      table.workspaceId,
+      table.projectId
+    ),
+  })
+);
+
+export const projectAnalyses = sqliteTable(
+  'project_analyses',
+  {
+    id: text('id').primaryKey(),
+    workspaceProjectId: text('workspace_project_id')
+      .notNull()
+      .references(() => workspaceProjects.id, { onDelete: 'cascade' }),
+    commitSha: text('commit_sha').notNull(),
+    status: text('status').notNull().default('pending'), // 'pending' | 'analyzing' | 'complete' | 'failed'
+    framework: text('framework'), // JSON: DetectedFramework[]
+    endpoints: text('endpoints'), // JSON: AnalyzedEndpoint[]
+    dataStores: text('data_stores'), // JSON: AnalyzedDataStore[]
+    infrastructure: text('infrastructure'), // JSON: AnalyzedInfrastructure[]
+    dataFlows: text('data_flows'), // JSON: AnalyzedDataFlow[]
+    components: text('components'), // JSON: AnalyzedComponent[]
+    summary: text('summary'), // Human-readable summary
+    analysisLog: text('analysis_log'), // JSON: warnings, questions
+    createdAt: text('created_at')
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => ({
+    workspaceProjectIdIdx: index('idx_project_analyses_wp_id').on(table.workspaceProjectId),
+    commitIdx: index('idx_project_analyses_commit').on(table.workspaceProjectId, table.commitSha),
+  })
+);
+
+export const workspaceConnections = sqliteTable(
+  'workspace_connections',
+  {
+    id: text('id').primaryKey(),
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    sourceProjectId: text('source_project_id')
+      .notNull()
+      .references(() => workspaceProjects.id, { onDelete: 'cascade' }),
+    targetProjectId: text('target_project_id')
+      .notNull()
+      .references(() => workspaceProjects.id, { onDelete: 'cascade' }),
+    connectionType: text('connection_type').notNull(), // 'http' | 'grpc' | 'queue' | 'database' | 'event' | 'file'
+    label: text('label'), // e.g. 'POST /api/auth/login'
+    metadata: text('metadata'), // JSON: endpoint details, schema refs, contract info
+    createdAt: text('created_at')
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => ({
+    workspaceIdIdx: index('idx_workspace_connections_workspace_id').on(table.workspaceId),
+    sourceIdx: index('idx_workspace_connections_source').on(table.sourceProjectId),
+    targetIdx: index('idx_workspace_connections_target').on(table.targetProjectId),
+  })
+);
+
+// ── Line comments ─────────────────────────────────────────────────────
+
 export const lineComments = sqliteTable(
   'line_comments',
   {
@@ -156,8 +260,50 @@ export const sshConnectionsRelations = relations(sshConnections, ({ many }) => (
   projects: many(projects),
 }));
 
+export const workspacesRelations = relations(workspaces, ({ many }) => ({
+  workspaceProjects: many(workspaceProjects),
+  connections: many(workspaceConnections),
+}));
+
+export const workspaceProjectsRelations = relations(workspaceProjects, ({ one, many }) => ({
+  workspace: one(workspaces, {
+    fields: [workspaceProjects.workspaceId],
+    references: [workspaces.id],
+  }),
+  project: one(projects, {
+    fields: [workspaceProjects.projectId],
+    references: [projects.id],
+  }),
+  analyses: many(projectAnalyses),
+}));
+
+export const projectAnalysesRelations = relations(projectAnalyses, ({ one }) => ({
+  workspaceProject: one(workspaceProjects, {
+    fields: [projectAnalyses.workspaceProjectId],
+    references: [workspaceProjects.id],
+  }),
+}));
+
+export const workspaceConnectionsRelations = relations(workspaceConnections, ({ one }) => ({
+  workspace: one(workspaces, {
+    fields: [workspaceConnections.workspaceId],
+    references: [workspaces.id],
+  }),
+  sourceProject: one(workspaceProjects, {
+    fields: [workspaceConnections.sourceProjectId],
+    references: [workspaceProjects.id],
+    relationName: 'connectionSource',
+  }),
+  targetProject: one(workspaceProjects, {
+    fields: [workspaceConnections.targetProjectId],
+    references: [workspaceProjects.id],
+    relationName: 'connectionTarget',
+  }),
+}));
+
 export const projectsRelations = relations(projects, ({ one, many }) => ({
   tasks: many(tasks),
+  workspaceProjects: many(workspaceProjects),
   sshConnection: one(sshConnections, {
     fields: [projects.sshConnectionId],
     references: [sshConnections.id],
@@ -203,3 +349,11 @@ export type ConversationRow = typeof conversations.$inferSelect;
 export type MessageRow = typeof messages.$inferSelect;
 export type LineCommentRow = typeof lineComments.$inferSelect;
 export type LineCommentInsert = typeof lineComments.$inferInsert;
+export type WorkspaceRow = typeof workspaces.$inferSelect;
+export type WorkspaceInsert = typeof workspaces.$inferInsert;
+export type WorkspaceProjectRow = typeof workspaceProjects.$inferSelect;
+export type WorkspaceProjectInsert = typeof workspaceProjects.$inferInsert;
+export type ProjectAnalysisRow = typeof projectAnalyses.$inferSelect;
+export type ProjectAnalysisInsert = typeof projectAnalyses.$inferInsert;
+export type WorkspaceConnectionRow = typeof workspaceConnections.$inferSelect;
+export type WorkspaceConnectionInsert = typeof workspaceConnections.$inferInsert;
