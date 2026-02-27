@@ -9,6 +9,11 @@ export type {
   AnalysisStatus,
   ConnectionType,
   FrameworkDetectionRule,
+  ArchitectureNodeKind,
+  ArchitectureNode,
+  ArchitectureEdgeKind,
+  ArchitectureEdge,
+  SystemArchitecture,
 } from './types';
 
 export { FRAMEWORK_DETECTION_RULES } from './types';

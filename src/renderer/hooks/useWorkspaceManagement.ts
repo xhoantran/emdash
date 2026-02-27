@@ -7,6 +7,7 @@ import type {
 } from '../types/workspace';
 import { parseAnalysisRow } from '../types/workspace';
 import type { Project } from '../types/app';
+import type { SystemArchitecture } from '@shared/workspace';
 
 interface UseWorkspaceManagementOptions {
   toast: (opts: any) => void;
@@ -19,6 +20,7 @@ export function useWorkspaceManagement(options: UseWorkspaceManagementOptions) {
   const [selectedWorkspace, setSelectedWorkspace] = useState<Workspace | null>(null);
   const [workspaceProjects, setWorkspaceProjects] = useState<WorkspaceProject[]>([]);
   const [connections, setConnections] = useState<WorkspaceConnection[]>([]);
+  const [architecture, setArchitecture] = useState<SystemArchitecture | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   // ── Load workspaces ─────────────────────────────────────────────
@@ -115,14 +117,16 @@ export function useWorkspaceManagement(options: UseWorkspaceManagementOptions) {
     if (!workspace) {
       setWorkspaceProjects([]);
       setConnections([]);
+      setArchitecture(null);
       return;
     }
 
     setIsLoading(true);
     try {
-      const [projectsResult, connectionsResult] = await Promise.all([
+      const [projectsResult, connectionsResult, archResult] = await Promise.all([
         window.electronAPI.workspaceGetProjects({ workspaceId: workspace.id }),
         window.electronAPI.workspaceGetConnections({ workspaceId: workspace.id }),
+        window.electronAPI.workspaceGetArchitecture({ workspaceId: workspace.id }),
       ]);
 
       if (projectsResult.success && projectsResult.data) {
@@ -147,12 +151,32 @@ export function useWorkspaceManagement(options: UseWorkspaceManagementOptions) {
       if (connectionsResult.success && connectionsResult.data) {
         setConnections(connectionsResult.data as WorkspaceConnection[]);
       }
+
+      if (archResult.success && archResult.data) {
+        setArchitecture(archResult.data);
+      }
     } catch (err) {
       console.error('Failed to load workspace data:', err);
     } finally {
       setIsLoading(false);
     }
   }, []);
+
+  // ── Refresh architecture (after analysis completes) ───────────
+
+  const refreshArchitecture = useCallback(async () => {
+    if (!selectedWorkspace) return;
+    try {
+      const result = await window.electronAPI.workspaceGetArchitecture({
+        workspaceId: selectedWorkspace.id,
+      });
+      if (result.success && result.data) {
+        setArchitecture(result.data);
+      }
+    } catch (err) {
+      console.error('Failed to refresh architecture:', err);
+    }
+  }, [selectedWorkspace]);
 
   // ── Add project to workspace ────────────────────────────────────
 
@@ -243,6 +267,8 @@ export function useWorkspaceManagement(options: UseWorkspaceManagementOptions) {
           );
 
           toast({ title: 'Analysis complete' });
+          // Refresh the derived architecture view
+          refreshArchitecture();
           return analysis;
         } else {
           toast({
@@ -269,7 +295,7 @@ export function useWorkspaceManagement(options: UseWorkspaceManagementOptions) {
         return null;
       }
     },
-    [toast]
+    [toast, refreshArchitecture]
   );
 
   // ── Add connection ──────────────────────────────────────────────
@@ -318,6 +344,7 @@ export function useWorkspaceManagement(options: UseWorkspaceManagementOptions) {
     selectedWorkspace,
     workspaceProjects,
     connections,
+    architecture,
     isLoading,
     loadWorkspaces,
     createWorkspace,
@@ -329,5 +356,6 @@ export function useWorkspaceManagement(options: UseWorkspaceManagementOptions) {
     analyzeProject,
     addConnection,
     removeConnection,
+    refreshArchitecture,
   };
 }

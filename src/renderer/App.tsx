@@ -725,15 +725,13 @@ const AppContent: React.FC = () => {
                         showWorkspaceView={showWorkspaceView}
                         selectedWorkspace={workspaceMgmt.selectedWorkspace}
                         workspaceProjects={workspaceMgmt.workspaceProjects}
-                        workspaceConnections={workspaceMgmt.connections}
+                        workspaceArchitecture={workspaceMgmt.architecture}
                         workspaceIsLoading={workspaceMgmt.isLoading}
                         allProjects={projectMgmt.projects}
                         onUpdateWorkspace={workspaceMgmt.updateWorkspace}
                         onAnalyzeProject={workspaceMgmt.analyzeProject}
                         onAddProjectToWorkspace={workspaceMgmt.addProject}
                         onRemoveProjectFromWorkspace={workspaceMgmt.removeProject}
-                        onAddConnection={workspaceMgmt.addConnection}
-                        onRemoveConnection={workspaceMgmt.removeConnection}
                       />
                     </div>
                   </ResizablePanel>

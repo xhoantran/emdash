@@ -1366,6 +1366,11 @@ declare global {
         label?: string;
         metadata?: string;
       }) => Promise<{ success: boolean; error?: string }>;
+      workspaceGetArchitecture: (args: { workspaceId: string }) => Promise<{
+        success: boolean;
+        data?: import('@shared/workspace').SystemArchitecture;
+        error?: string;
+      }>;
     };
   }
 }
@@ -2044,6 +2049,11 @@ export interface ElectronAPI {
     label?: string;
     metadata?: string;
   }) => Promise<{ success: boolean; error?: string }>;
+  workspaceGetArchitecture: (args: { workspaceId: string }) => Promise<{
+    success: boolean;
+    data?: import('@shared/workspace').SystemArchitecture;
+    error?: string;
+  }>;
 }
 import type { TerminalSnapshotPayload } from '#types/terminalSnapshot';
 import type { OpenInAppId } from '#shared/openInApps';

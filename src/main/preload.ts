@@ -734,6 +734,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     label?: string;
     metadata?: string;
   }) => ipcRenderer.invoke('workspace:update-connection', args),
+  workspaceGetArchitecture: (args: { workspaceId: string }) =>
+    ipcRenderer.invoke('workspace:get-architecture', args),
 });
 
 // Type definitions for the exposed API

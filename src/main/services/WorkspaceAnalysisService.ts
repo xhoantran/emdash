@@ -1,13 +1,19 @@
 import { execFile } from 'child_process';
 import { promisify } from 'util';
-import type { ProjectAnalysisResult, AnalyzedDataFlow } from '@shared/workspace';
+import type {
+  ProjectAnalysisResult,
+  AnalyzedDataFlow,
+  SystemArchitecture,
+} from '@shared/workspace';
 import {
   detectFrameworks,
   extractEndpoints,
   detectInfrastructure,
   detectDataStores,
   mapComponents,
+  buildArchitecture,
 } from './analysis';
+import type { ProjectAnalysisInput } from './analysis';
 import { workspaceService } from './WorkspaceService';
 import { log } from '../lib/logger';
 
@@ -108,6 +114,36 @@ export class WorkspaceAnalysisService {
 
       throw err;
     }
+  }
+
+  /**
+   * Derives the system architecture graph for a workspace by composing
+   * all project analyses. Returns nodes (services, zones, datastores, etc.)
+   * and edges (data flows, dependencies).
+   */
+  async getArchitecture(workspaceId: string): Promise<SystemArchitecture> {
+    const workspaceProjects = await workspaceService.getWorkspaceProjects(workspaceId);
+
+    const inputs: ProjectAnalysisInput[] = [];
+
+    for (const wp of workspaceProjects) {
+      const analysis = await workspaceService.getLatestAnalysis(wp.id);
+      if (!analysis || analysis.status !== 'complete') continue;
+
+      inputs.push({
+        workspaceProjectId: wp.id,
+        projectName: wp.project.name,
+        role: wp.role,
+        repoUrl: (wp.project as any).repoUrl ?? null,
+        frameworks: safeParseJson(analysis.framework, []),
+        endpoints: safeParseJson(analysis.endpoints, []),
+        dataStores: safeParseJson(analysis.dataStores, []),
+        infrastructure: safeParseJson(analysis.infrastructure, []),
+        components: safeParseJson(analysis.components, []),
+      });
+    }
+
+    return buildArchitecture(inputs);
   }
 
   /** Get HEAD commit SHA for a project */

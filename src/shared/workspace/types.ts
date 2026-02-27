@@ -67,6 +67,62 @@ export type AnalysisStatus = 'pending' | 'analyzing' | 'complete' | 'failed';
 /** Connection type between projects */
 export type ConnectionType = 'http' | 'grpc' | 'queue' | 'database' | 'event' | 'file';
 
+// ── Architecture Graph (derived from analysis) ─────────────────────────
+
+/** Node category in the system architecture */
+export type ArchitectureNodeKind =
+  | 'service' // A deployable service (API, worker, etc.)
+  | 'frontend' // A frontend application
+  | 'datastore' // Database, cache, or object store
+  | 'queue' // Message queue / event bus
+  | 'zone' // Infrastructure zone (VPC, k8s namespace, region, etc.)
+  | 'gateway' // API gateway, load balancer, CDN
+  | 'external'; // External dependency (3rd-party API, SaaS)
+
+/** A node in the derived architecture graph */
+export interface ArchitectureNode {
+  /** Unique ID within the architecture (e.g., "proj:wp-id" or "infra:terraform.aws_vpc.main") */
+  id: string;
+  /** Display label */
+  label: string;
+  /** Node kind determines rendering style */
+  kind: ArchitectureNodeKind;
+  /** Which workspace project this came from (null for inferred nodes) */
+  sourceProjectId: string | null;
+  /** Parent node ID for containment (e.g., service inside a zone) */
+  parentId: string | null;
+  /** Metadata for rendering — frameworks, ports, resource type, etc. */
+  meta: Record<string, unknown>;
+}
+
+/** Edge type in the architecture graph */
+export type ArchitectureEdgeKind =
+  | 'http' // HTTP / REST call
+  | 'grpc' // gRPC call
+  | 'ws' // WebSocket
+  | 'sql' // SQL database access
+  | 'nosql' // NoSQL / document store access
+  | 'cache' // Cache read/write (Redis, Memcached)
+  | 'queue_publish' // Publishes to a queue
+  | 'queue_consume' // Consumes from a queue
+  | 'file_io' // Reads/writes files or object storage
+  | 'depends'; // Generic dependency
+
+/** An edge in the derived architecture graph */
+export interface ArchitectureEdge {
+  id: string;
+  sourceId: string;
+  targetId: string;
+  kind: ArchitectureEdgeKind;
+  label?: string;
+}
+
+/** The full derived architecture for a workspace */
+export interface SystemArchitecture {
+  nodes: ArchitectureNode[];
+  edges: ArchitectureEdge[];
+}
+
 /** Framework detection rule used by the analysis engine */
 export interface FrameworkDetectionRule {
   name: string;

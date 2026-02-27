@@ -233,4 +233,16 @@ export function registerWorkspaceIpc() {
       }
     }
   );
+
+  // ── Architecture (derived) ────────────────────────────────────────
+
+  ipcMain.handle('workspace:get-architecture', async (_event, args: { workspaceId: string }) => {
+    try {
+      const architecture = await workspaceAnalysisService.getArchitecture(args.workspaceId);
+      return { success: true, data: architecture };
+    } catch (error: any) {
+      log.error('workspace:get-architecture failed:', error);
+      return { success: false, error: error.message };
+    }
+  });
 }
